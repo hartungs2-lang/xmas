@@ -541,7 +541,7 @@ a.addEventListener('error',function(){err.textContent='Dieser Song ist noch nich
 </script>
 <script>
 (function(){
-  var enc=new TextEncoder(), urls=[], idx=0, manifest=null;
+  var enc=new TextEncoder(), urls=[], blobs=[], idx=0, manifest=null;
   function b64(s){var bin=atob(s),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}
   function $(id){return document.getElementById(id);}
   async function deriveKey(pw){
@@ -554,7 +554,8 @@ a.addEventListener('error',function(){err.textContent='Dieser Song ist noch nich
     for(var k=0;k<manifest.files.length;k++){
       var buf=b64(manifest.files[k]);
       var plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
-      var url=URL.createObjectURL(new Blob([plain],{type:'image/jpeg'}));
+      var blob=new Blob([plain],{type:'image/jpeg'}); blobs.push(blob);
+      var url=URL.createObjectURL(blob);
       urls.push(url);
       var cell=document.createElement('div'); cell.className='fo-cell';
       var im=document.createElement('img'); im.src=url; im.alt='Foto '+(k+1); (function(i){im.addEventListener('click',function(){show(i);});})(k);
@@ -571,6 +572,17 @@ a.addEventListener('error',function(){err.textContent='Dieser Song ist noch nich
     $('fo-view').classList.add('on');
   }
   function hide(){$('fo-view').classList.remove('on');}
+  $('fo-vdl').addEventListener('click',function(e){
+    var name='Party2026-Foto-'+String(idx+1).padStart(2,'0')+'.jpg';
+    var blob=blobs[idx];
+    if(!blob)return;
+    var file=new File([blob],name,{type:'image/jpeg'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      e.preventDefault();
+      navigator.share({files:[file],title:name}).catch(function(){});
+    }
+    /* sonst: normaler Download über das download-Attribut */
+  });
   $('fo-vclose').onclick=hide;
   $('fo-vprev').onclick=function(){show((idx-1+urls.length)%urls.length);};
   $('fo-vnext').onclick=function(){show((idx+1)%urls.length);};
